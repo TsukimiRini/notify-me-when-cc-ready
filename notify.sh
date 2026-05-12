@@ -44,6 +44,10 @@ EXTRA_TAG=""
 SUMMARY=""
 
 if [ "$EVENT" = "Notification" ]; then
+    # Skip idle_prompt — fires N seconds after Stop and duplicates it; only
+    # permission_prompt is actually-blocking and worth the extra buzz.
+    NOTIF_TYPE=$(printf '%s' "$INPUT" | jq -r '.notification_type // empty' 2>/dev/null)
+    [ "$NOTIF_TYPE" = "idle_prompt" ] && exit 0
     SUMMARY=$(printf '%s' "$INPUT" | jq -r '.message // "Waiting for your input"' 2>/dev/null)
     EXTRA_TAG="warning"
     PRIORITY="4"

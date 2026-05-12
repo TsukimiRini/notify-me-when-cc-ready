@@ -70,6 +70,9 @@ $eventName = if ($hook -and $hook.hook_event_name) { $hook.hook_event_name } els
 $priority = $null
 $extraTag = $null
 if ($eventName -eq 'Notification') {
+    # Skip idle_prompt — that fires N seconds after Stop and just duplicates it on the
+    # watch. Only permission_prompt is actually-blocking and worth the extra buzz.
+    if ($hook.notification_type -eq 'idle_prompt') { exit 0 }
     $summary = if ($hook.message) { $hook.message } else { 'Waiting for your input' }
     $extraTag = 'warning'
     $priority = 4
