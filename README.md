@@ -39,9 +39,21 @@ file second. Useful if you want different topics per machine.
 
 ## 3. Install the phone app and subscribe
 
-1. Install **ntfy** on your phone — Android: Play Store / F-Droid; iOS: App Store.
+1. Install **ntfy** on your phone — Android: prefer **F-Droid** or the GitHub APK
+   (https://github.com/binwiederhier/ntfy-android/releases) over Play Store; iOS: App
+   Store. The Play Store build delivers via Firebase Cloud Messaging, which adds seconds
+   of latency and doesn't work at all without Google Play Services (Huawei phones).
 2. Open the app, tap "Subscribe to topic", enter your topic name, leave server as `ntfy.sh`.
-3. Send a test push to confirm it arrives (see "Smoke test" below).
+3. **Turn on "Instant delivery"** so pushes arrive in under a second instead of going
+   through FCM:
+   - Settings → General → enable **"Instant delivery in doze mode"**.
+   - Long-press your subscribed topic → Settings → enable per-topic **"Instant delivery"**.
+   - This adds a permanent "ntfy is running" notification — that's the foreground service
+     keeping the WebSocket alive; don't dismiss it.
+   - Force-stop and reopen ntfy once after toggling, so the connection rebuilds.
+   - If the toggle isn't visible at all, you have the FCM build — switch to the F-Droid /
+     GitHub APK.
+4. Send a test push to confirm it arrives (see "Smoke test" below).
 
 ## 4. Mirror to the Huawei watch
 

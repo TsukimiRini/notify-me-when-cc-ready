@@ -37,9 +37,21 @@ copy config.example.json config.json
 
 ## 3. 手机装 App 并订阅
 
-1. 手机装 **ntfy** App——Android：Play Store / F-Droid；iOS：App Store。
+1. 手机装 **ntfy** App——Android **优先用 F-Droid 版或 GitHub 直接发的 APK**
+   （https://github.com/binwiederhier/ntfy-android/releases），不要 Play Store 版。
+   Play Store 版走 Firebase（FCM），延迟以秒计；国内 / 华为手机（无 GMS）基本不工作。
+   iOS：App Store。
 2. 打开 App，点 "Subscribe to topic"，填你的 topic 名，server 保持 `ntfy.sh`。
-3. 推一条测试消息确认手机能收到（见下面"冒烟测试"）。
+3. **打开 "Instant delivery"**，推送从"几秒甚至更久"变成"<1 秒"：
+   - Settings → General → 打开 **"Instant delivery in doze mode"**（在 Doze 模式下
+     即时投递）；
+   - 长按你订阅的 topic → Settings → 打开 per-topic 的 **"Instant delivery"** 开关；
+   - 打开后通知栏会一直挂一条 "ntfy is running"——这是常驻前台服务在维持 WebSocket
+     长连接，**不要划掉**；
+   - 切完后**强制关闭再重开 ntfy** 一次，让长连接重建；
+   - 如果根本找不到 "Instant delivery" 这个选项，说明你装的就是 FCM 版，换 F-Droid /
+     GitHub APK。
+4. 推一条测试消息确认手机能收到（见下面"冒烟测试"）。
 
 ## 4. 让华为手表镜像通知
 
