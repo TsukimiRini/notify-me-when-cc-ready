@@ -45,6 +45,11 @@ if (-not $cfg.topic) {
     exit 0
 }
 
+# Force stdin reader to UTF-8 so non-ASCII content (e.g. Chinese prompts) survives
+# .NET Console's default Windows codepage (often GBK), which would otherwise mojibake
+# every non-ASCII character before ConvertFrom-Json sees it.
+try { [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false) } catch {}
+
 $raw = [Console]::In.ReadToEnd()
 $hook = $null
 if ($raw) { try { $hook = $raw | ConvertFrom-Json } catch {} }
