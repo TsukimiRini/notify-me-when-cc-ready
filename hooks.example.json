@@ -1,0 +1,30 @@
+{
+  "_comment_windows": "Merge the matching block into ~/.claude/settings.json (user-level, applies to every session on this machine) or .claude/settings.json inside a project. Drop the _comment_* keys.",
+
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File D:/Projects/call-me-when-cc-ready/notify.ps1"
+          }
+        ]
+      }
+    ]
+  },
+
+  "_comment_macos_linux": "On mac/Linux replace the command above with the bash variant below.",
+  "_hooks_unix": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/absolute/path/to/call-me-when-cc-ready/notify.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

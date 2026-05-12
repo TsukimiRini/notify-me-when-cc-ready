@@ -1,0 +1,12 @@
+# Local secrets — topic name is effectively a password on ntfy.sh
+config.json
+
+# Claude Code per-project local settings
+.claude/settings.local.json
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy this to config.json and replace the topic with your own long random string. Topics on ntfy.sh are public — anyone who knows the name can read or send, so the topic name IS your password.",
+  "topic": "cc-ready-CHANGE-ME-to-a-long-random-string",
+  "server": "https://ntfy.sh"
+}
