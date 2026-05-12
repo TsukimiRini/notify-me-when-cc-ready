@@ -1,5 +1,5 @@
 {
-  "_comment_windows": "Merge the matching block into ~/.claude/settings.json (user-level, applies to every session on this machine) or .claude/settings.json inside a project. Drop the _comment_* keys.",
+  "_comment_windows": "Merge the matching block into ~/.claude/settings.json (user-level, applies to every session on this machine) or .claude/settings.json inside a project. Drop the _comment_* keys. Same script handles both events; it branches on hook_event_name internally.",
 
   "hooks": {
     "Stop": [
@@ -11,12 +11,32 @@
           }
         ]
       }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File D:/Projects/call-me-when-cc-ready/notify.ps1"
+          }
+        ]
+      }
     ]
   },
 
-  "_comment_macos_linux": "On mac/Linux replace the command above with the bash variant below.",
+  "_comment_macos_linux": "On mac/Linux replace the command in both Stop and Notification with the bash variant below.",
   "_hooks_unix": {
     "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/absolute/path/to/call-me-when-cc-ready/notify.sh"
+          }
+        ]
+      }
+    ],
+    "Notification": [
       {
         "hooks": [
           {

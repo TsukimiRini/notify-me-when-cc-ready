@@ -58,20 +58,19 @@ That's it — the watch will buzz whenever the phone gets an ntfy notification.
 Open `~/.claude/settings.json` (create it if missing) and merge the relevant block from
 `hooks.example.json`:
 
+The same script handles both `Stop` (turn finished) and `Notification` (Claude is
+waiting for permission/input) — it branches internally on `hook_event_name`.
+
 **Windows (PowerShell):**
 
 ```json
 {
   "hooks": {
     "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File D:/Projects/call-me-when-cc-ready/notify.ps1"
-          }
-        ]
-      }
+      { "hooks": [ { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File D:/Projects/call-me-when-cc-ready/notify.ps1" } ] }
+    ],
+    "Notification": [
+      { "hooks": [ { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File D:/Projects/call-me-when-cc-ready/notify.ps1" } ] }
     ]
   }
 }
@@ -83,14 +82,10 @@ Open `~/.claude/settings.json` (create it if missing) and merge the relevant blo
 {
   "hooks": {
     "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/absolute/path/to/call-me-when-cc-ready/notify.sh"
-          }
-        ]
-      }
+      { "hooks": [ { "type": "command", "command": "/absolute/path/to/call-me-when-cc-ready/notify.sh" } ] }
+    ],
+    "Notification": [
+      { "hooks": [ { "type": "command", "command": "/absolute/path/to/call-me-when-cc-ready/notify.sh" } ] }
     ]
   }
 }
@@ -129,10 +124,13 @@ curl -d "hello from $(hostname)" https://ntfy.sh/<your-topic>
 
 ## What the notification looks like
 
-- **Title:** `[HOSTNAME] project-folder-name` — tells you at a glance which machine and
-  which project finished.
-- **Body:** the last user prompt in that session, trimmed to ~240 chars — tells you which
-  task finished if you have several sessions running.
+- **Title:** `[HOSTNAME] project-folder-name`, prefixed by emoji tags rendered from the
+  `tags` field — a per-session animal/object icon (deterministic from `session_id` so the
+  same session always shows the same one), plus a ⚠️ when the event is `Notification`.
+- **Body:**
+  - `Stop` event — the last user prompt in that session, trimmed to ~240 chars.
+  - `Notification` event — Claude's own message ("Claude needs your permission to use
+    Bash" etc.), and the push is sent at priority 4 so the watch buzzes more urgently.
 - **Click action:** opens the project folder (best-effort; depends on phone).
 
 If the script can't read the transcript (e.g. it ran outside a real Claude turn), the body

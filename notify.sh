@@ -36,20 +36,30 @@ CWD=$(printf '%s' "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)
 [ -z "$CWD" ] && CWD=$(pwd)
 PROJECT=$(basename "$CWD")
 
+EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // "Stop"' 2>/dev/null)
 TRANSCRIPT=$(printf '%s' "$INPUT" | jq -r '.transcript_path // empty' 2>/dev/null)
 
+PRIORITY=""
+EXTRA_TAG=""
 SUMMARY=""
-if [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ]; then
-    SUMMARY=$(jq -r '
-        select(.type=="user" and .message.role=="user") |
-        .message.content |
-        if type=="string" then .
-        elif type=="array" then
-            (map(select(.type=="text") | .text) | join(" "))
-        else empty end
-    ' < "$TRANSCRIPT" 2>/dev/null | awk 'NF' | tail -1)
+
+if [ "$EVENT" = "Notification" ]; then
+    SUMMARY=$(printf '%s' "$INPUT" | jq -r '.message // "Waiting for your input"' 2>/dev/null)
+    EXTRA_TAG="warning"
+    PRIORITY="4"
+else
+    if [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ]; then
+        SUMMARY=$(jq -r '
+            select(.type=="user" and .message.role=="user") |
+            .message.content |
+            if type=="string" then .
+            elif type=="array" then
+                (map(select(.type=="text") | .text) | join(" "))
+            else empty end
+        ' < "$TRANSCRIPT" 2>/dev/null | awk 'NF' | tail -1)
+    fi
+    [ -z "$SUMMARY" ] && SUMMARY="Task complete"
 fi
-[ -z "$SUMMARY" ] && SUMMARY="Task complete"
 
 SUMMARY=$(printf '%s' "$SUMMARY" | tr '\n\r\t' '   ' | sed 's/  */ /g')
 if [ ${#SUMMARY} -gt 240 ]; then
@@ -61,30 +71,29 @@ EMOJIS=(rocket dolphin octopus owl penguin fox_face panda_face koala \
         unicorn_face dragon_face crab whale butterfly bee mushroom cactus \
         cherries pineapple avocado peach coffee beer cake pizza \
         balloon crown gem comet rainbow volcano ferris_wheel tent)
-TAG=""
+TAGS_JSON="[]"
 SESSION_ID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty' 2>/dev/null)
+TAG_LIST=()
 if [ -n "$SESSION_ID" ]; then
     HEX=$(printf '%s' "$SESSION_ID" | tr -d '-' | cut -c1-8)
     IDX=$(( 0x$HEX % ${#EMOJIS[@]} ))
-    TAG="${EMOJIS[$IDX]}"
+    TAG_LIST+=("${EMOJIS[$IDX]}")
+fi
+[ -n "$EXTRA_TAG" ] && TAG_LIST+=("$EXTRA_TAG")
+if [ ${#TAG_LIST[@]} -gt 0 ]; then
+    TAGS_JSON=$(printf '%s\n' "${TAG_LIST[@]}" | jq -Rnc '[inputs]')
 fi
 
-if [ -n "$TAG" ]; then
-    PAYLOAD=$(jq -nc \
-        --arg topic   "$TOPIC" \
-        --arg title   "[$DEVICE] $PROJECT" \
-        --arg message "$SUMMARY" \
-        --arg click   "file://$CWD" \
-        --arg tag     "$TAG" \
-        '{topic:$topic, title:$title, message:$message, click:$click, tags:[$tag]}')
-else
-    PAYLOAD=$(jq -nc \
-        --arg topic   "$TOPIC" \
-        --arg title   "[$DEVICE] $PROJECT" \
-        --arg message "$SUMMARY" \
-        --arg click   "file://$CWD" \
-        '{topic:$topic, title:$title, message:$message, click:$click}')
-fi
+PAYLOAD=$(jq -nc \
+    --arg topic    "$TOPIC" \
+    --arg title    "[$DEVICE] $PROJECT" \
+    --arg message  "$SUMMARY" \
+    --arg click    "file://$CWD" \
+    --argjson tags "$TAGS_JSON" \
+    --arg priority "$PRIORITY" \
+    '{topic:$topic, title:$title, message:$message, click:$click}
+     + (if ($tags|length) > 0 then {tags:$tags} else {} end)
+     + (if $priority != "" then {priority:($priority|tonumber)} else {} end)')
 
 curl -fsS -m 5 -X POST \
     -H 'Content-Type: application/json; charset=utf-8' \

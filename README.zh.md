@@ -56,20 +56,19 @@ copy config.example.json config.json
 打开 `~/.claude/settings.json`（不存在就新建），把 `hooks.example.json` 里对应平台
 的块合并进去：
 
+同一个脚本同时处理 `Stop`（任务结束）和 `Notification`（Claude 等权限/输入）两个
+事件，靠 stdin 里的 `hook_event_name` 自己分支。
+
 **Windows（PowerShell）：**
 
 ```json
 {
   "hooks": {
     "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File D:/Projects/call-me-when-cc-ready/notify.ps1"
-          }
-        ]
-      }
+      { "hooks": [ { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File D:/Projects/call-me-when-cc-ready/notify.ps1" } ] }
+    ],
+    "Notification": [
+      { "hooks": [ { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File D:/Projects/call-me-when-cc-ready/notify.ps1" } ] }
     ]
   }
 }
@@ -81,14 +80,10 @@ copy config.example.json config.json
 {
   "hooks": {
     "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/absolute/path/to/call-me-when-cc-ready/notify.sh"
-          }
-        ]
-      }
+      { "hooks": [ { "type": "command", "command": "/absolute/path/to/call-me-when-cc-ready/notify.sh" } ] }
+    ],
+    "Notification": [
+      { "hooks": [ { "type": "command", "command": "/absolute/path/to/call-me-when-cc-ready/notify.sh" } ] }
     ]
   }
 }
@@ -127,13 +122,17 @@ curl -d "hello from $(hostname)" https://ntfy.sh/<你的-topic>
 
 ## 通知长什么样
 
-- **标题**：`[设备名] 项目目录名`——一眼看出是哪台机器、哪个项目跑完了。
-- **正文**：该 session 最后一条用户 prompt，截到 ~240 字——多 session 并行时
-  能立刻分清是哪一边的任务。
+- **标题**：`[设备名] 项目目录名`，前面会带 emoji 标签——
+  - 一个**按 session 哈希**出来的固定动物/物品图标（同一 session 永远一样，方便区
+    分并行的 session）；
+  - 如果是 `Notification` 事件还会再加一个 ⚠️。
+- **正文**：
+  - `Stop`：该 session 最后一条用户 prompt，截到 ~240 字；
+  - `Notification`：Claude 自己抛出的提示文案（"Claude needs your permission to use
+    Bash" 之类），并以 priority 4 推送，手表震感更强。
 - **点击动作**：尝试打开项目目录（取决于手机端是否支持 `file://`）。
 
-如果脚本拿不到 transcript（比如不是真实 Claude 触发的），正文会回退到
-`Task complete`。
+如果脚本拿不到 transcript（比如不是真实 Claude 触发的），正文回退到 `Task complete`。
 
 ---
 

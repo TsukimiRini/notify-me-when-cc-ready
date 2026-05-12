@@ -58,8 +58,20 @@ if (-not $device) { $device = [System.Net.Dns]::GetHostName() }
 $cwd = if ($hook -and $hook.cwd) { $hook.cwd } else { (Get-Location).Path }
 $project = Split-Path $cwd -Leaf
 
-$summary = Get-LastUserPrompt $hook.transcript_path
-if (-not $summary) { $summary = 'Task complete' }
+$eventName = if ($hook -and $hook.hook_event_name) { $hook.hook_event_name } else { 'Stop' }
+
+# Body depends on event type: Notification carries its own message ("Claude needs
+# permission to use Bash" etc.); Stop falls back to the last user prompt.
+$priority = $null
+$extraTag = $null
+if ($eventName -eq 'Notification') {
+    $summary = if ($hook.message) { $hook.message } else { 'Waiting for your input' }
+    $extraTag = 'warning'
+    $priority = 4
+} else {
+    $summary = Get-LastUserPrompt $hook.transcript_path
+    if (-not $summary) { $summary = 'Task complete' }
+}
 $summary = ($summary -replace '\s+', ' ').Trim()
 if ($summary.Length -gt 240) { $summary = $summary.Substring(0, 237) + '...' }
 
@@ -75,8 +87,9 @@ $tags = @()
 if ($hook -and $hook.session_id) {
     $hex = ($hook.session_id -replace '-','').Substring(0, 8)
     $idx = [Convert]::ToUInt32($hex, 16) % $emojis.Length
-    $tags = @($emojis[$idx])
+    $tags += $emojis[$idx]
 }
+if ($extraTag) { $tags += $extraTag }
 
 $payloadObj = @{
     topic   = $cfg.topic
@@ -85,6 +98,7 @@ $payloadObj = @{
     click   = "file:///$($cwd -replace '\\','/')"
 }
 if ($tags.Count -gt 0) { $payloadObj.tags = $tags }
+if ($priority)         { $payloadObj.priority = $priority }
 $payload = $payloadObj | ConvertTo-Json -Compress
 
 try {
